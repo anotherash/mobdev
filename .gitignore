@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+.dart_tool/
+.flutter-plugins-dependencies
+.idea/
+android/build/
+android/.kotlin/
