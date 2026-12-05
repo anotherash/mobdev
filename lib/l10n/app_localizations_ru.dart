@@ -113,5 +113,59 @@ class AppLocalizationsRu extends AppLocalizations {
   String get picture => 'Изображение';
 
   @override
-  String get storageError => 'Не удалось сохранить черновик';
+  String get storageError => 'Не удалось сохранить данные на устройстве';
+
+  @override
+  String get savedChannels => 'Показан сохранённый список каналов';
+
+  @override
+  String get cacheWriteFailed => 'Не удалось сохранить список каналов';
+
+  @override
+  String get cachedHistory => 'Показана сохранённая переписка';
+
+  @override
+  String get neverLoaded => 'Этот чат ещё не загружен';
+
+  @override
+  String get fullImageOffline =>
+      'Для загрузки полной картинки нужен интернет. Проверьте соединение';
+
+  @override
+  String get historyWriteError => 'Не удалось сохранить историю';
+
+  @override
+  String get newMessages => 'Новые сообщения';
+
+  @override
+  String get enableAlerts => 'Включить уведомления';
+
+  @override
+  String get disableAlerts => 'Отключить уведомления';
+
+  @override
+  String get mute => 'Включить тихий режим канала';
+
+  @override
+  String get unmute => 'Выключить тихий режим канала';
+
+  @override
+  String get alertDenied =>
+      'Уведомления отключены. Разрешение можно выдать в настройках Android.';
+
+  @override
+  String get queued => 'В очереди';
+
+  @override
+  String get editQueued => 'Изменить';
+
+  @override
+  String get saveQueued => 'Сохранить';
+
+  @override
+  String get removeQueued => 'Убрать из очереди';
+
+  @override
+  String get queueWarning =>
+      'Проверьте переписку: сервер мог принять сообщение. Удаление из очереди сохранит возможную копию на сервере.';
 }

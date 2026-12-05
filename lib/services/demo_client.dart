@@ -7,7 +7,8 @@ import 'package:http/testing.dart';
 // Только для --dart-define=DEMO=true. Используем тот же разбор HTTP-ответов.
 http.Client demoClient() {
   final channels = ['general@channel', 'study@channel'];
-  int next = 60;
+  int next = DateTime.now().millisecondsSinceEpoch;
+  final lastDemoArrival = <String, DateTime>{};
   final history = {
     for (final c in channels)
       c: List.generate(
@@ -47,16 +48,41 @@ http.Client demoClient() {
         return json(channels);
       case 'channel':
         final cursor = int.parse(req.url.queryParameters['lastKnownId']!);
+        final reverse = req.url.queryParameters["reverse"] == "true";
+        final rows = history[path.last]!;
+        final now = DateTime.now();
+        final last = lastDemoArrival.putIfAbsent(path.last, () => now);
+        if (!reverse && now.difference(last) >= const Duration(seconds: 25)) {
+          lastDemoArrival[path.last] = now;
+          rows.add({
+            'id': ++next,
+            'from': 'student-demo',
+            'to': path.last,
+            'time': now.millisecondsSinceEpoch,
+            'data': {
+              'Text': {
+                'text':
+                    '${path.last} · ${now.hour}:${now.minute.toString().padLeft(2, '0')}',
+              },
+            },
+          });
+        }
         return json(
-          history[path.last]!.reversed
-              .where((m) => (m['id'] as int) < cursor)
-              .take(20)
+          (reverse ? rows.reversed : rows)
+              .where(
+                (m) => reverse
+                    ? (m['id'] as int) < cursor
+                    : (m['id'] as int) > cursor,
+              )
+              .take(int.parse(req.url.queryParameters['limit']!))
               .toList(),
         );
       case 'messages':
         final m = jsonDecode(req.body) as Map<String, dynamic>;
         final text = m['data']['Text']['text'] as String;
-        if (text == '401') return http.Response('', 401);
+        if (text == '401' && failed.add('${m['from']}:${m['to']}:401')) {
+          return http.Response('', 401);
+        }
         if (text == 'timeout' && failed.add('${m['to']}:$text')) {
           throw http.ClientException('timeout');
         }

@@ -36,17 +36,35 @@ class ChatMessage {
       ),
     );
   }
-  ChatMessage copyWith({String? id, MessageStatus? status, bool? uncertain}) =>
-      ChatMessage(
-        id: id ?? this.id,
-        sender: sender,
-        channel: channel,
-        text: text,
-        image: image,
-        time: time,
-        status: status ?? this.status,
-        uncertain: uncertain ?? this.uncertain,
-      );
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'from': sender,
+    'to': channel,
+    'time': time.millisecondsSinceEpoch,
+    'data': image == null
+        ? {
+            'Text': {'text': text},
+          }
+        : {
+            'Image': {'link': image},
+          },
+  };
+
+  ChatMessage copyWith({
+    String? text,
+    String? id,
+    MessageStatus? status,
+    bool? uncertain,
+  }) => ChatMessage(
+    id: id ?? this.id,
+    sender: sender,
+    channel: channel,
+    text: text ?? this.text,
+    image: image,
+    time: time,
+    status: status ?? this.status,
+    uncertain: uncertain ?? this.uncertain,
+  );
 }
 
-enum MessageStatus { sending, sent, failed }
+enum MessageStatus { queued, sending, sent, failed }

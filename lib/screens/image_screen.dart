@@ -17,7 +17,7 @@ class ChatImage extends StatefulWidget {
 class _ChatImageState extends State<ChatImage> {
   late Future<List<int>> data;
   Future<List<int>> fetch() =>
-      context.read<ChatProvider>().api.image(widget.path, thumb: widget.thumb);
+      context.read<ChatProvider>().getImage(widget.path, widget.thumb);
   @override
   void initState() {
     super.initState();
@@ -30,7 +30,9 @@ class _ChatImageState extends State<ChatImage> {
     final retry = TextButton.icon(
       onPressed: () => setState(() => data = fetch()),
       icon: const Icon(Icons.refresh),
-      label: Text('${s.imageError}. ${s.retry}'),
+      label: Text(
+        '${widget.thumb ? s.imageError : s.fullImageOffline}. ${s.retry}',
+      ),
     );
     return FutureBuilder<List<int>>(
       future: data,

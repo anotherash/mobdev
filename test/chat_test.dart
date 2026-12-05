@@ -40,7 +40,7 @@ void main() {
       }),
     );
     final store = MemorySession();
-    final p = ChatProvider(api, store);
+    final p = ChatProvider(api, store)..foreground = true;
     await p.enter('u', 'key');
     p.select('A');
     await Future<void>.delayed(Duration.zero);

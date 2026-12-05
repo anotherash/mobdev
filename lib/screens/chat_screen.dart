@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,8 +8,52 @@ import '../models/chat_message.dart';
 import '../l10n/app_localizations.dart';
 import 'image_screen.dart';
 
-class ChatScreen extends StatelessWidget {
+class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
+  late final ChatProvider provider;
+  Timer? timer;
+  @override
+  void initState() {
+    super.initState();
+    provider = context.read<ChatProvider>();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        activity(
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+        );
+      }
+    });
+  }
+
+  void activity(bool active) {
+    timer?.cancel();
+    provider.foreground = active;
+    if (active) {
+      unawaited(provider.poll());
+      timer = Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => unawaited(provider.poll()),
+      );
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      activity(state == AppLifecycleState.resumed);
+  @override
+  void dispose() {
+    timer?.cancel();
+    provider.foreground = false;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.watch<ChatProvider>(), s = AppLocalizations.of(context)!;
@@ -32,11 +78,19 @@ class ChatScreen extends StatelessWidget {
           ),
         ),
         if (p.loadingChannels) const LinearProgressIndicator(),
+        if (p.hasSavedChannels &&
+            p.channelError != null &&
+            p.channelError != "storage")
+          Text(s.savedChannels),
         if (p.channelError != null)
           TextButton(
             onPressed: p.loadChannels,
             child: Text(
-              '${p.channelError == "network" ? s.networkError : s.serverError}. ${s.retry}',
+              '${p.channelError == "storage"
+                  ? s.cacheWriteFailed
+                  : p.channelError == "network"
+                  ? s.networkError
+                  : s.serverError}. ${s.retry}',
             ),
           ),
         Expanded(
@@ -56,6 +110,9 @@ class ChatScreen extends StatelessWidget {
                     return ListTile(
                       selected: c == name,
                       title: Text(name),
+                      trailing: p.unread(name) > 0
+                          ? Badge(label: Text(p.unread(name).toString()))
+                          : null,
                       onTap: () => p.select(name),
                     );
                   },
@@ -76,6 +133,33 @@ class ChatScreen extends StatelessWidget {
           leading: c == null ? null : BackButton(onPressed: back),
           title: Text(path != null ? s.picture : c ?? s.channels),
           actions: [
+            if (path == null && c == null)
+              IconButton(
+                tooltip: p.alertsEnabled ? s.disableAlerts : s.enableAlerts,
+                icon: Icon(
+                  p.alertsEnabled
+                      ? Icons.notifications_active
+                      : Icons.notifications_none,
+                ),
+                onPressed: () async {
+                  final enabling = !p.alertsEnabled;
+                  final enabled = await p.toggleAlerts();
+                  if (context.mounted && enabling && !enabled) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(s.alertDenied)));
+                  }
+                },
+              ),
+            if (path == null && c != null)
+              IconButton(
+                tooltip: p.muted.contains(c) ? s.unmute : s.mute,
+                icon: Icon(
+                  p.muted.contains(c)
+                      ? Icons.notifications_off
+                      : Icons.notifications,
+                ),
+                onPressed: () => p.toggleMute(c),
+              ),
             if (c != null && path == null)
               IconButton(
                 tooltip: s.refresh,
@@ -120,9 +204,29 @@ class Conversation extends StatefulWidget {
 
 class _ConversationState extends State<Conversation> {
   late final TextEditingController editor;
+  final scroll = ScrollController();
+  // Пока читают старую историю, новые строки ждут за границей видимого списка.
+  int? cutoff;
+  void scrollChanged() {
+    if (!scroll.hasClients) return;
+    final p = context.read<ChatProvider>(), c = widget.channel;
+    if (scroll.offset <= 1) {
+      if (cutoff != null) setState(() => cutoff = null);
+      p.readEnd(c);
+    } else if (cutoff == null) {
+      final ids = p.histories[c]?.entries.keys
+          .map(int.tryParse)
+          .whereType<int>();
+      if (ids != null && ids.isNotEmpty) {
+        cutoff = ids.reduce((a, b) => a > b ? a : b);
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    scroll.addListener(scrollChanged);
     editor = TextEditingController(
       text: context.read<ChatProvider>().drafts[widget.channel] ?? '',
     );
@@ -130,6 +234,7 @@ class _ConversationState extends State<Conversation> {
 
   @override
   void dispose() {
+    scroll.dispose();
     editor.dispose();
     super.dispose();
   }
@@ -148,12 +253,27 @@ class _ConversationState extends State<Conversation> {
         selection: TextSelection.collapsed(offset: draft.length),
       );
     }
-    final items = h.newestFirst;
+    final items = h.newestFirst
+        .where((m) => cutoff == null || (int.tryParse(m.id) ?? 0) <= cutoff!)
+        .toList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && scroll.hasClients) scrollChanged();
+    });
     return Column(
       children: [
         if (h.busy) const LinearProgressIndicator(),
+        if (p.unread(c) > 0 && cutoff != null)
+          TextButton(
+            onPressed: () {
+              scroll.jumpTo(0);
+              scrollChanged();
+            },
+            child: Text(s.newMessages),
+          ),
+        if (h.refreshFailed) Text(h.loaded ? s.cachedHistory : s.neverLoaded),
         Expanded(
           child: ListView.builder(
+            controller: scroll,
             reverse: true,
             key: PageStorageKey('history:$c'),
             itemCount: items.length + 1,
@@ -198,10 +318,60 @@ class _ConversationState extends State<Conversation> {
                       Text(m.text),
                     if (m.sender == p.username)
                       Text(switch (m.status) {
+                        MessageStatus.queued => s.queued,
                         MessageStatus.sent => s.sent,
                         MessageStatus.sending => s.sending,
                         MessageStatus.failed => s.sendFailed,
                       }),
+                    if (m.status == MessageStatus.failed) Text(s.queueWarning),
+                    if (m.status == MessageStatus.queued ||
+                        m.status == MessageStatus.failed)
+                      Wrap(
+                        children: [
+                          if (m.status == MessageStatus.queued)
+                            TextButton(
+                              onPressed: () async {
+                                var value = m.text;
+                                final edited = await showDialog<String>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: Text(s.editQueued),
+                                    content: TextFormField(
+                                      initialValue: value,
+                                      autofocus: true,
+                                      decoration: InputDecoration(
+                                        labelText: s.messageHint,
+                                      ),
+                                      onChanged: (v) => value = v,
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: Text(s.cancel),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          if (value.trim().isNotEmpty) {
+                                            Navigator.pop(ctx, value);
+                                          }
+                                        },
+                                        child: Text(s.saveQueued),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (mounted && edited != null) {
+                                  await p.changeQueued(c, m.id, text: edited);
+                                }
+                              },
+                              child: Text(s.editQueued),
+                            ),
+                          TextButton(
+                            onPressed: () => p.changeQueued(c, m.id),
+                            child: Text(s.removeQueued),
+                          ),
+                        ],
+                      ),
                     if (m.status == MessageStatus.failed)
                       Wrap(
                         children: [
@@ -262,6 +432,7 @@ class _ConversationState extends State<Conversation> {
               '${switch (h.error) {
                 "network" => s.networkError,
                 "storage" => s.storageError,
+                "cache" => s.historyWriteError,
                 _ => s.serverError,
               }}. ${s.refresh}',
               maxLines: 2,
@@ -280,15 +451,7 @@ class _ConversationState extends State<Conversation> {
             ),
             IconButton(
               tooltip: s.send,
-              onPressed:
-                  h.sending ||
-                      draft.trim().isEmpty ||
-                      items.any(
-                        (m) =>
-                            m.status == MessageStatus.failed && m.text == draft,
-                      )
-                  ? null
-                  : () => p.send(c),
+              onPressed: draft.trim().isEmpty ? null : () => p.send(c),
               icon: const Icon(Icons.send),
             ),
           ],

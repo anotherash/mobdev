@@ -301,8 +301,110 @@ abstract class AppLocalizations {
   /// No description provided for @storageError.
   ///
   /// In ru, this message translates to:
-  /// **'Не удалось сохранить черновик'**
+  /// **'Не удалось сохранить данные на устройстве'**
   String get storageError;
+
+  /// No description provided for @savedChannels.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показан сохранённый список каналов'**
+  String get savedChannels;
+
+  /// No description provided for @cacheWriteFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить список каналов'**
+  String get cacheWriteFailed;
+
+  /// No description provided for @cachedHistory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показана сохранённая переписка'**
+  String get cachedHistory;
+
+  /// No description provided for @neverLoaded.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот чат ещё не загружен'**
+  String get neverLoaded;
+
+  /// No description provided for @fullImageOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для загрузки полной картинки нужен интернет. Проверьте соединение'**
+  String get fullImageOffline;
+
+  /// No description provided for @historyWriteError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить историю'**
+  String get historyWriteError;
+
+  /// No description provided for @newMessages.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новые сообщения'**
+  String get newMessages;
+
+  /// No description provided for @enableAlerts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить уведомления'**
+  String get enableAlerts;
+
+  /// No description provided for @disableAlerts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить уведомления'**
+  String get disableAlerts;
+
+  /// No description provided for @mute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить тихий режим канала'**
+  String get mute;
+
+  /// No description provided for @unmute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выключить тихий режим канала'**
+  String get unmute;
+
+  /// No description provided for @alertDenied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления отключены. Разрешение можно выдать в настройках Android.'**
+  String get alertDenied;
+
+  /// No description provided for @queued.
+  ///
+  /// In ru, this message translates to:
+  /// **'В очереди'**
+  String get queued;
+
+  /// No description provided for @editQueued.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить'**
+  String get editQueued;
+
+  /// No description provided for @saveQueued.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить'**
+  String get saveQueued;
+
+  /// No description provided for @removeQueued.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать из очереди'**
+  String get removeQueued;
+
+  /// No description provided for @queueWarning.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте переписку: сервер мог принять сообщение. Удаление из очереди сохранит возможную копию на сервере.'**
+  String get queueWarning;
 }
 
 class _AppLocalizationsDelegate

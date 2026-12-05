@@ -1,0 +1,4 @@
+<resources>
+    <string name="messages_channel">Новые сообщения</string>
+    <string name="new_message_count">Новых сообщений: %1$d</string>
+</resources>
